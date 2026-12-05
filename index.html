@@ -1,1 +1,122 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartDepo Arka Plan Bildirim Aktivasyonu</title>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+      text-align: center;
+    }
+    .card {
+      background: #1e293b;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 18px;
+      padding: 28px 24px;
+      max-width: 410px;
+      width: 100%;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    }
+    h2 { margin: 0 0 8px; font-size: 20px; }
+    p { color: #94a3b8; font-size: 14px; line-height: 1.5; margin-bottom: 20px; }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 13px 20px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:disabled { background: #475569; cursor: not-allowed; }
+    .status { margin-top: 16px; font-size: 13.5px; font-weight: 600; color: #38bdf8; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>📲 Arka Plan Bildirim Aktivasyonu</h2>
+    <p>Tarayıcı veya uygulama tamamen kapalıyken bile telefonunuza ve bilgisayarınıza yeni talep bildirimi düşmesi için izin verin.</p>
+    <button id="izinBtn" onclick="izinVerVeKaydet()">Cihazımı Bildirimlere Bağla</button>
+    <div id="durum" class="status"></div>
+  </div>
 
+  <script>
+    const ONESIGNAL_APP_ID = "04c6820f-f7ec-4519-bc39-ca94ddc4056d";
+    const APPS_SCRIPT_URL = "https://script.google.com/a/macros/trendyol.com/s/AKfycbxlzhcvT5FcPJwwL74GHJOoAk1ywgWp6xRI53mNOjBcD7ybt78QnM5614D-VwH9hsdD/exec";
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const userEmail = urlParams.get('email') || "";
+
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: ONESIGNAL_APP_ID,
+        allowLocalhostAsSecureOrigin: true
+      });
+
+      if (OneSignal.User.PushSubscription.id) {
+        tokenGonder(OneSignal.User.PushSubscription.id);
+      }
+
+      OneSignal.User.PushSubscription.addEventListener("change", function(event) {
+        if (event.current.id) {
+          tokenGonder(event.current.id);
+        }
+      });
+    });
+
+    async function izinVerVeKaydet() {
+      const btn = document.getElementById('izinBtn');
+      btn.disabled = true;
+      document.getElementById('durum').innerText = "Tarayıcı izni bekleniyor...";
+
+      OneSignalDeferred.push(async function(OneSignal) {
+        await OneSignal.Notifications.requestPermission();
+        const subId = OneSignal.User.PushSubscription.id;
+        if (subId) {
+          tokenGonder(subId);
+        } else {
+          btn.disabled = false;
+          document.getElementById('durum').innerText = "⚠️ İzin verilmedi. Lütfen tarayıcı ayarlarından bildirim iznini açın.";
+        }
+      });
+    }
+
+    function tokenGonder(playerId) {
+      if (!userEmail) {
+        document.getElementById('durum').innerText = "✅ Cihaz aktif! (ID: " + playerId + ")";
+        return;
+      }
+      document.getElementById('durum').innerText = "Cihaz hesabınıza kaydediliyor...";
+
+      fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          islem: "pushKaydet",
+          email: userEmail,
+          playerId: playerId
+        })
+      }).then(() => {
+        document.getElementById('durum').innerText = "✅ Cihazınız başarıyla bağlandı! Artık bu sekmeyi kapatıp SmartDepo portalına dönebilirsiniz.";
+        document.getElementById('izinBtn').style.display = "none";
+      }).catch(err => {
+        document.getElementById('durum').innerText = "Hata: " + err.message;
+      });
+    }
+  </script>
+</body>
+</html>
