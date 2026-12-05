@@ -59,49 +59,58 @@
     const urlParams = new URLSearchParams(window.location.search);
     const userEmail = urlParams.get('email') || "";
     let gonderildi = false;
+    let sdkHazir = false;
 
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: ONESIGNAL_APP_ID,
-        serviceWorkerParam: { scope: "/smartdepo-bildirim/" },
-        serviceWorkerPath: "smartdepo-bildirim/OneSignalSDKWorker.js",
-        allowLocalhostAsSecureOrigin: true
-      });
+      try {
+        await OneSignal.init({
+          appId: ONESIGNAL_APP_ID,
+          serviceWorkerParam: { scope: "/smartdepo-bildirim/" },
+          serviceWorkerPath: "/smartdepo-bildirim/OneSignalSDKWorker.js",
+          allowLocalhostAsSecureOrigin: true
+        });
+        sdkHazir = true;
 
-      if (OneSignal.User.PushSubscription.id) {
-        tokenGonder(OneSignal.User.PushSubscription.id);
-      }
-
-      OneSignal.User.PushSubscription.addEventListener("change", function(event) {
-        if (event.current && event.current.id) {
-          tokenGonder(event.current.id);
+        if (OneSignal.User.PushSubscription.id) {
+          tokenGonder(OneSignal.User.PushSubscription.id);
         }
-      });
+
+        OneSignal.User.PushSubscription.addEventListener("change", function(event) {
+          if (event.current && event.current.id) {
+            tokenGonder(event.current.id);
+          }
+        });
+      } catch (err) {
+        document.getElementById('durum').innerText = "❌ OneSignal Başlatma Hatası: " + (err.message || err);
+      }
     });
 
     async function izinVerVeKaydet() {
       const btn = document.getElementById('izinBtn');
       const durum = document.getElementById('durum');
       btn.disabled = true;
-      durum.innerText = "Tarayıcı izni bekleniyor...";
 
       if ("Notification" in window && Notification.permission !== "granted") {
+        durum.innerText = "Tarayıcı izni bekleniyor...";
         const perm = await Notification.requestPermission();
         if (perm !== "granted") {
           btn.disabled = false;
-          durum.innerText = "⚠️ İzin verilmedi. Adres çubuğunun solundaki kilit/ayar simgesinden Bildirimler'i 'İzin Ver' yapın.";
+          durum.innerText = "⚠️ İzin verilmedi. Adres çubuğunun solundaki ayar simgesinden Bildirimler'i 'İzin Ver' yapın.";
           return;
         }
       }
 
-      durum.innerText = "Cihaz kimliği oluşturuluyor, lütfen bekleyin...";
+      durum.innerText = "Cihaz kimliği oluşturuluyor (maks. 8 sn)...";
 
       OneSignalDeferred.push(async function(OneSignal) {
         try {
-          await OneSignal.Notifications.requestPermission();
           await OneSignal.User.PushSubscription.optIn();
-        } catch (e) {}
+        } catch (e) {
+          durum.innerText = "❌ Abonelik Hatası: " + (e.message || e);
+          btn.disabled = false;
+          return;
+        }
 
         let deneme = 0;
         const kontrol = setInterval(() => {
@@ -110,10 +119,10 @@
           if (subId) {
             clearInterval(kontrol);
             tokenGonder(subId);
-          } else if (deneme >= 15) {
+          } else if (deneme >= 16) {
             clearInterval(kontrol);
             btn.disabled = false;
-            durum.innerText = "⚠️ Cihaz kaydı zaman aşımına uğradı. Sayfayı yenileyip (F5) tekrar deneyin.";
+            durum.innerText = "⚠️ Cihaz ID alınamadı. OneSignal Site URL ayarının 'https://kaansenol-web.github.io/smartdepo-bildirim' olduğunu doğrulayıp sayfayı yenileyin.";
           }
         }, 500);
       });
