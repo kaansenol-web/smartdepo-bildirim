@@ -58,11 +58,14 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const userEmail = urlParams.get('email') || "";
+    let gonderildi = false;
 
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     OneSignalDeferred.push(async function(OneSignal) {
       await OneSignal.init({
         appId: ONESIGNAL_APP_ID,
+        serviceWorkerParam: { scope: "/smartdepo-bildirim/" },
+        serviceWorkerPath: "smartdepo-bildirim/OneSignalSDKWorker.js",
         allowLocalhostAsSecureOrigin: true
       });
 
@@ -71,7 +74,7 @@
       }
 
       OneSignal.User.PushSubscription.addEventListener("change", function(event) {
-        if (event.current.id) {
+        if (event.current && event.current.id) {
           tokenGonder(event.current.id);
         }
       });
@@ -79,22 +82,47 @@
 
     async function izinVerVeKaydet() {
       const btn = document.getElementById('izinBtn');
+      const durum = document.getElementById('durum');
       btn.disabled = true;
-      document.getElementById('durum').innerText = "Tarayıcı izni bekleniyor...";
+      durum.innerText = "Tarayıcı izni bekleniyor...";
+
+      if ("Notification" in window && Notification.permission !== "granted") {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") {
+          btn.disabled = false;
+          durum.innerText = "⚠️ İzin verilmedi. Adres çubuğunun solundaki kilit/ayar simgesinden Bildirimler'i 'İzin Ver' yapın.";
+          return;
+        }
+      }
+
+      durum.innerText = "Cihaz kimliği oluşturuluyor, lütfen bekleyin...";
 
       OneSignalDeferred.push(async function(OneSignal) {
-        await OneSignal.Notifications.requestPermission();
-        const subId = OneSignal.User.PushSubscription.id;
-        if (subId) {
-          tokenGonder(subId);
-        } else {
-          btn.disabled = false;
-          document.getElementById('durum').innerText = "⚠️ İzin verilmedi. Lütfen tarayıcı ayarlarından bildirim iznini açın.";
-        }
+        try {
+          await OneSignal.Notifications.requestPermission();
+          await OneSignal.User.PushSubscription.optIn();
+        } catch (e) {}
+
+        let deneme = 0;
+        const kontrol = setInterval(() => {
+          deneme++;
+          const subId = OneSignal.User.PushSubscription.id;
+          if (subId) {
+            clearInterval(kontrol);
+            tokenGonder(subId);
+          } else if (deneme >= 15) {
+            clearInterval(kontrol);
+            btn.disabled = false;
+            durum.innerText = "⚠️ Cihaz kaydı zaman aşımına uğradı. Sayfayı yenileyip (F5) tekrar deneyin.";
+          }
+        }, 500);
       });
     }
 
     function tokenGonder(playerId) {
+      if (gonderildi) return;
+      gonderildi = true;
+
       if (!userEmail) {
         document.getElementById('durum').innerText = "✅ Cihaz aktif! (ID: " + playerId + ")";
         return;
@@ -114,6 +142,7 @@
         document.getElementById('durum').innerText = "✅ Cihazınız başarıyla bağlandı! Artık bu sekmeyi kapatıp SmartDepo portalına dönebilirsiniz.";
         document.getElementById('izinBtn').style.display = "none";
       }).catch(err => {
+        gonderildi = false;
         document.getElementById('durum').innerText = "Hata: " + err.message;
       });
     }
