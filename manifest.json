@@ -1,0 +1,23 @@
+{
+  "name": "SmartDepo Tedarik Portalı",
+  "short_name": "SmartDepo",
+  "description": "Çuval, Palet, Streç & Mühür Sevkiyat ve Talep Yönetim Uygulaması",
+  "start_url": "/smartdepo-bildirim/",
+  "scope": "/smartdepo-bildirim/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#1e3a8a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://img.icons8.com/fluency/192/fork-lift.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://img.icons8.com/fluency/512/fork-lift.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
