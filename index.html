@@ -6,9 +6,10 @@
   <meta name="theme-color" content="#1e3a8a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>SmartDepo Tedarik Portalı</title>
+  <title>SmartDepo Bildirim & Uygulama Merkezi</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="https://img.icons8.com/fluency/96/fork-lift.png">
+  <link rel="apple-touch-icon" href="https://img.icons8.com/fluency/192/fork-lift.png">
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <style>
     * { box-sizing: border-box; }
@@ -25,27 +26,27 @@
       text-align: center;
     }
     .app-card {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255,255,255,0.14);
       border-radius: 24px;
-      padding: 32px 24px;
+      padding: 30px 22px;
       max-width: 400px;
       width: 100%;
       box-shadow: 0 24px 48px rgba(0,0,0,0.45);
     }
     .logo {
-      width: 72px;
-      height: 72px;
-      margin: 0 auto 16px;
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
       border-radius: 18px;
       background: rgba(56, 189, 248, 0.15);
       display: flex;
       align-items: center;
       justify-content: center;
     }
-    .logo img { width: 48px; height: 48px; }
-    h1 { margin: 0 0 8px; font-size: 22px; font-weight: 800; }
-    p { color: #94a3b8; font-size: 13.5px; line-height: 1.5; margin-bottom: 24px; }
+    .logo img { width: 44px; height: 44px; }
+    h1 { margin: 0 0 8px; font-size: 21px; font-weight: 800; }
+    p { color: #94a3b8; font-size: 13.5px; line-height: 1.5; margin-bottom: 22px; }
     .btn {
       display: block;
       width: 100%;
@@ -55,14 +56,11 @@
       font-weight: 700;
       border: none;
       cursor: pointer;
-      text-decoration: none;
       margin-bottom: 10px;
-      transition: transform 0.15s ease;
     }
-    .btn:active { transform: scale(0.98); }
     .btn-primary { background: #2563eb; color: #ffffff; }
     .btn-secondary { background: rgba(255,255,255,0.1); color: #e2e8f0; font-size: 13.5px; }
-    .status { margin-top: 14px; font-size: 13px; font-weight: 600; color: #38bdf8; line-height: 1.4; }
+    .status { margin-top: 14px; font-size: 13px; font-weight: 600; color: #38bdf8; line-height: 1.45; }
   </style>
 </head>
 <body>
@@ -70,29 +68,29 @@
     <div class="logo">
       <img src="https://img.icons8.com/fluency/96/fork-lift.png" alt="SmartDepo">
     </div>
-    <h1>SmartDepo Portalı</h1>
-    <p>Çuval, Palet, Streç & Mühür Sevkiyat ve Anlık Bildirim Uygulaması</p>
+    <h1>SmartDepo Kurumsal Portal</h1>
+    <p>Uygulama kapalıyken bile cihazınıza anlık bildirim gelmesi için aşağıdaki butona dokunun.</p>
 
-    <button class="btn btn-primary" onclick="portalaGit()">🚀 Portala Giriş Yap</button>
-    <button class="btn btn-secondary" id="izinBtn" onclick="izinVerVeKaydet()">🔔 Cihaz Bildirimlerini Aktifleştir</button>
+    <button class="btn btn-primary" id="izinBtn" onclick="izinVerVePortalaDon()">🔔 Cihaz Bildirimlerini Aç</button>
+    <button class="btn btn-secondary" onclick="portalaGit('')">🚀 Doğrudan Portala Gir</button>
 
     <div id="durum" class="status"></div>
   </div>
 
   <script>
     const ONESIGNAL_APP_ID = "04c6820f-f7ec-4519-bc39-ca94ddc4056d";
-    const APPS_SCRIPT_URL = "https://script.google.com/a/macros/trendyol.com/s/AKfycbxlzhcvT5FcPJwwL74GHJOoAk1ywgWp6xRI53mNOjBcD7ybt78QnM5614D-VwH9hsdD/exec";
+    const KURUM_PORTAL_URL = "https://script.google.com/a/macros/trendyol.com/s/AKfycbxlzhcvT5FcPJwwL74GHJOoAk1ywgWp6xRI53mNOjBcD7ybt78QnM5614D-VwH9hsdD/exec";
 
     const urlParams = new URLSearchParams(window.location.search);
-    const userParam = urlParams.get('user') || urlParams.get('email') || "";
-    let gonderildi = false;
+    const userParam = urlParams.get('user') || "";
 
-    function portalaGit() {
-      if (APPS_SCRIPT_URL.startsWith("http")) {
-        window.location.href = APPS_SCRIPT_URL;
-      } else {
-        alert("Portal bağlantısı henüz tanımlanmadı.");
-      }
+    function portalaGit(pushId) {
+      let hedef = KURUM_PORTAL_URL;
+      const params = [];
+      if (userParam) params.push("user=" + encodeURIComponent(userParam));
+      if (pushId) params.push("pushId=" + encodeURIComponent(pushId));
+      if (params.length > 0) hedef += "?" + params.join("&");
+      window.location.href = hedef;
     }
 
     window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -100,42 +98,37 @@
       try {
         await OneSignal.init({
           appId: ONESIGNAL_APP_ID,
-          allowLocalhostAsSecureOrigin: true
+          serviceWorkerParam: { scope: "/" },
+          serviceWorkerPath: "/OneSignalSDKWorker.js"
         });
 
-        if (OneSignal.User.PushSubscription.id) {
-          tokenGonder(OneSignal.User.PushSubscription.id);
+        const mevcutId = OneSignal.User.PushSubscription.id;
+        if (mevcutId && userParam) {
+          document.getElementById('durum').innerText = "✅ Cihaz kimliği bulundu, şirket hesabınıza bağlanıyor...";
+          setTimeout(() => portalaGit(mevcutId), 700);
         }
-
-        OneSignal.User.PushSubscription.addEventListener("change", function(event) {
-          if (event.current && event.current.id) {
-            tokenGonder(event.current.id);
-          }
-        });
       } catch (err) {
-        document.getElementById('durum').innerText = "⚠️ Bildirim servisi hatası: " + (err.message || err);
+        document.getElementById('durum').innerText = "⚠️ Bildirim servisi başlatılamadı: " + (err.message || err);
       }
     });
 
-    async function izinVerVeKaydet() {
+    async function izinVerVePortalaDon() {
       const btn = document.getElementById('izinBtn');
       const durum = document.getElementById('durum');
       btn.disabled = true;
-      durum.innerText = "Bildirim izni isteniyor...";
+      durum.innerText = "Cihaz bildirim izni isteniyor...";
 
       if ("Notification" in window && Notification.permission !== "granted") {
         const perm = await Notification.requestPermission();
         if (perm !== "granted") {
           btn.disabled = false;
-          durum.innerText = "⚠️ İzin verilmedi. Cihaz ayarlarından bildirim iznini açın.";
+          durum.innerText = "⚠️ İzin verilmedi. Telefon/Tarayıcı ayarlarından bildirimlere izin verin.";
           return;
         }
       }
 
       OneSignalDeferred.push(async function(OneSignal) {
-        try {
-          await OneSignal.User.PushSubscription.optIn();
-        } catch (e) {}
+        try { await OneSignal.User.PushSubscription.optIn(); } catch (e) {}
 
         let deneme = 0;
         const kontrol = setInterval(() => {
@@ -143,40 +136,14 @@
           const subId = OneSignal.User.PushSubscription.id;
           if (subId) {
             clearInterval(kontrol);
-            tokenGonder(subId);
-          } else if (deneme >= 14) {
+            durum.innerText = "✅ Cihaz kaydedildi! Şirket portalına aktarılıyor...";
+            setTimeout(() => portalaGit(subId), 600);
+          } else if (deneme >= 16) {
             clearInterval(kontrol);
             btn.disabled = false;
-            durum.innerText = "⚠️ Cihaz ID oluşturulamadı, sayfayı yenileyip tekrar deneyin.";
+            durum.innerText = "⚠️ Cihaz kimliği alınamadı. Sayfayı yenileyip tekrar deneyin.";
           }
         }, 500);
-      });
-    }
-
-    function tokenGonder(playerId) {
-      if (gonderildi) return;
-      gonderildi = true;
-
-      if (!userParam) {
-        document.getElementById('durum').innerText = "✅ Bu cihaz bildirimlere hazır! (ID: " + playerId + ")";
-        return;
-      }
-
-      document.getElementById('durum').innerText = "Cihaz hesabınıza bağlanıyor...";
-      fetch(APPS_SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          islem: "pushKaydet",
-          user: userParam,
-          playerId: playerId
-        })
-      }).then(() => {
-        document.getElementById('durum').innerText = "✅ Cihazınız hesabınıza bağlandı! Artık uygulama kapalıyken bile bildirim alacaksınız.";
-      }).catch(err => {
-        gonderildi = false;
-        document.getElementById('durum').innerText = "Hata: " + err.message;
       });
     }
   </script>
